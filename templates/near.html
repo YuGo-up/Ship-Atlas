@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>知识查询</title>
+    <!--设置过期时间设置0为直接过期并清除缓存-->
+    <meta http-equiv="Expires" content="0">
+    <!--设置不缓存页面-->
+    <meta http-equiv="Pragma" content="no-cache">
+    <!--设置不修改消息存储-->
+    <meta http-equiv="Cache-control" content="no-cache">
+    <!--同上-->
+    <meta http-equiv="Cache" content="no-cache">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type="text/css">
+        html, body {
+          font: 10pt arial;
+        }
+        #mynetwork {
+          width: 600px;
+          height: 560px;
+          border: 1px solid lightgray;
+        }
+        #resultinfo {
+          width: 600px;
+          height: 100%;
+          border: 1px solid lightgray;
+          padding: 10px;
+        }
+        #sameinfo {
+          width: 600px;
+          height: 100%;
+          border: 1px solid lightgray;
+          padding: 10px;
+        }
+        #mytable td{
+            padding:10px 18px
+        }
+        #mytable tbody tr .tname:hover  {
+        background-color: #0180FE;
+        color: #fff;
+        cursor:pointer;
+        }
+        .dataTable tr:hover td {background:none;}
+        em{
+            color:red;
+        }
+    </style>
+    <script type="text/javascript" src="static/js/jquery-3.2.1.min.js"></script>
+    <script type="text/javascript" src="static/dist/vis.js"></script>
+    <script type="text/javascript" src="static/bootstrap-3.3.7-dist/js/bootstrap.js"></script>
+    <script type="text/javascript" src="static/js/bootstrap-slider.js"></script>
+    <script type="text/javascript" src="static/js/jquery.dataTables.min.js"></script>
+    <link  href="static/dist/vis-network.min.css" rel="stylesheet" type="text/css" />
+    <link  href="static/bootstrap-3.3.7-dist/css/bootstrap.css" rel="stylesheet">
+    <link  href="static/bootstrap-3.3.7-dist/css/bootstrap-theme.css" rel="stylesheet">
+    <link  href="static/css/slider.css" rel="stylesheet">
+    <link  href="static/css/jquery.dataTables.min.css" rel="stylesheet">
+</head>
+
+<body onload="draw()">
+    <div class="row" style="">
+		<div class="span6">
+			<ul class="nav nav-tabs" style="margin-left:1%;">
+				<li><a href="graph.html">规范文本</a> </li>
+				<!--<li><a href="search_spec.html">关键词匹配</a> </li>-->
+				<li class="active"><a href="near.html">知识查询</a> </li>
+                <li><a href="path.html">路径查询</a></li>
+                <li><a href="add_post.html">人工操作</a></li>
+			</ul>
+		</div>
+	</div>
+    <hr>
+    <div id="main-container" class="container" style="margin-left: 0;padding-left:0px;width:100%;">
+        <div class="row">
+            <div class="col-md-5 col-sm-12 col-xs-12">
+                <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <form action="/find_near" method="get">
+                                <div class="row">
+                                    <div class="col-lg-4 col-sm-4">
+                                        <input type="text" class="form-control" name="htitle" id="pname" name="p" placeholder="节点名称">
+                                        <div class="errormessage"></div>
+                                    </div>
+                                    <div class="col-lg-4 col-sm-4">
+                                        <label for="ex1">最大邻居个数：</label>
+                                        <input id="ex1" data-slider-id='ex1Slider' name="maxnear" type="text" data-slider-min="0" data-slider-max="100" data-slider-step="1" data-slider-value="20"/>
+                                    </div>
+                                    <div class="col-lg-4 col-sm-4">
+                                        <label for="ex1">显示邻居间关系：</label></br>
+                                            <input type="radio" name="optionsRadios" id="optionsRadios1" value="1" checked> 否
+                                            <input type="radio" name="optionsRadios" id="optionsRadios2" value="2"> 是
+                                    </div>
+                                    <!--
+                                    <div class="dropdown col-lg-4 col-sm-4">
+                                        <select class="form-control btn btn-default" style="margin-top:7px;" id='btn-if-then' onchange="onChangeAboutIfThen(this)">
+                                            <option value="ALL">IF THEN类型(ALL)</option>
+                                            <option value="IF">IF</option>
+                                            <option value="THEN">THEN</option>
+                                        </select>
+                                    </div>-->
+                                    <div class="dropdown col-lg-4 col-sm-4">
+                                        <select class="form-control btn btn-default" style="margin-top:7px;" id='btn-rel' onchange="onChangeAboutRel(this)">
+                                            <option value="ALL">关系类型(ALL)</option>
+                                            <option value="属性">属性</option>
+                                            <option value="非属性">非属性</option>
+                                            <option value="包含">包含</option>
+                                            <option value="方位">方位</option>
+                                            <option value="制约">制约</option>
+                                            <option value="定义">定义</option>
+                                            <option value="连接">连接</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-lg-4 col-sm-4">
+                                        <input type="button" class="btn btn-default" style="margin-top:7px" name="Submit" value="查&nbsp;&nbsp;&nbsp;&nbsp;询" id='btn-commit' />
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="panel-body">
+                            <div id="mynetwork" class="center-block" style="width:100%"></div>
+                            <div class="popover right" role="tooltip" style="max-width:50%" id="mypopever">
+                                <div class="arrow" style="top: 30px"></div>
+                                <div class="popover-inner">
+                                    <div class="popover-title">My Title</div>
+                                    <div id="systemInfo" class="popover-content"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel-footer">
+                            <div id="resultinfo" style="width:100%"></div>
+                        </div>
+                        <div class="panel-footer">
+                            <div id="sameinfo" style="width:100%"></div>
+                        </div>
+                </div>
+            </div>
+            <div class="col-md-7 col-sm-12 col-xs-12" >
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <a class="btn btn-success"></a>
+                    </div>
+                    <div class="panel-body" style="" id="resultbody">
+                        <div id="result">
+                            <h3><span id="resulttitle">搜索结果</span></h3>
+                        </div>
+                    </div>
+                    <div class="panel-footer">
+                        <div id="canvastitle" style="width:100%"></div>
+                        <div id="canvasinfo" style="margin-left:-5px"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <input type="hidden" id="hid" value="20"></input>
+</body>
+</html>
